@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Emo Robot Teacher</title>
+
+<style>
+body{
+  margin:0;
+  font-family:Arial;
+  background: radial-gradient(circle at top,#111827,#000);
+  color:white;
+  text-align:center;
+}
+
+h2{margin-top:12px;}
+
+.robot-container{
+  margin-top:25px;
+  display:flex;
+  justify-content:center;
+}
+
+.robot{
+  width:220px;
+  height:260px;
+  background:#0a0a0a;
+  border-radius:30px;
+  position:relative;
+  box-shadow:0 0 25px #38bdf8;
+  animation:bob 3s infinite ease-in-out;
+}
+
+@keyframes bob{
+  0%{transform:translateY(0px);}
+  50%{transform:translateY(-10px);}
+  100%{transform:translateY(0px);}
+}
+
+.eye{
+  width:45px;
+  height:45px;
+  background:white;
+  border-radius:50%;
+  position:absolute;
+  top:60px;
+  overflow:hidden;
+  box-shadow:0 0 10px #60a5fa;
+}
+
+.eye.left{left:45px;}
+.eye.right{right:45px;}
+
+.pupil{
+  width:18px;
+  height:18px;
+  background:#0f172a;
+  border-radius:50%;
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  animation:look 4s infinite;
+}
+
+@keyframes look{
+  0%{transform:translate(-50%,-50%);}
+  25%{transform:translate(-20%,-50%);}
+  50%{transform:translate(-50%,-20%);}
+  75%{transform:translate(-80%,-50%);}
+  100%{transform:translate(-50%,-50%);}
+}
+
+.mouth{
+  width:70px;
+  height:20px;
+  background:#22c55e;
+  border-radius:50px;
+  position:absolute;
+  bottom:70px;
+  left:50%;
+  transform:translateX(-50%);
+  transition:0.2s;
+  box-shadow:0 0 10px #22c55e;
+}
+
+.talking .mouth{
+  width:90px;
+  height:40px;
+  border-radius:50%;
+  animation:talk 0.2s infinite;
+  background:#34d399;
+}
+
+@keyframes talk{
+  0%{transform:translateX(-50%) scale(1);}
+  50%{transform:translateX(-50%) scale(0.6);}
+  100%{transform:translateX(-50%) scale(1);}
+}
+
+button{
+  padding:12px;
+  margin:6px;
+  font-size:16px;
+  border:none;
+  border-radius:10px;
+  cursor:pointer;
+}
+
+#nextBtn{background:#f59e0b;}
+#aiSpeakBtn{background:#3b82f6;color:white;}
+#userSpeakBtn{background:#22c55e;color:white;}
+
+.card{
+  background:#0b1220;
+  margin:15px;
+  padding:15px;
+  border-radius:15px;
+}
+
+#status{margin-top:10px;color:yellow;}
+#result{margin-top:10px;font-size:18px;}
+#score{margin-top:10px;}
+
+</style>
+</head>
+
+<body>
+
+<h2>🤖 Emo AI Robot Teacher</h2>
+
+<div class="robot-container">
+  <div id="robot" class="robot">
+
+    <div class="eye left"><div class="pupil"></div></div>
+    <div class="eye right"><div class="pupil"></div></div>
+
+    <div class="mouth"></div>
+  </div>
+</div>
+
+<div class="card">
+<h3 id="question">Click Next</h3>
+
+<button id="nextBtn">Next</button><br>
+<button id="aiSpeakBtn">🔊 AI Speak</button>
+<button id="userSpeakBtn">🎤 My Speak</button>
+
+<div id="status"></div>
+<div id="result"></div>
+<div id="score">Score: 0</div>
+</div>
+
+<script>
+
+const data=[
+["नमस्ते","hello"],
+["आप कैसे हैं","how are you"],
+["मैं ठीक हूँ धन्यवाद","i am fine thank you"],
+["आपका नाम क्या है","what is your name"],
+["मुझे भूख लगी है","i am hungry"],
+["शुभ रात्रि","good night"]
+];
+
+let current=0;
+let score=0;
+
+const robot=document.getElementById("robot");
+let scoreEl=document.getElementById("score");
+let status=document.getElementById("status");
+let result=document.getElementById("result");
+
+function clean(t){
+  return t.toLowerCase().replace(/[^a-z\s]/gi,'').trim();
+}
+
+// STRICT 100% GRAMMAR MATCH (FIXED)
+function isCorrect(spoken,correct){
+  return clean(spoken) === clean(correct);
+}
+
+function speak(text,lang="en-US"){
+  let msg=new SpeechSynthesisUtterance(text);
+  msg.lang=lang;
+
+  msg.onstart=()=>robot.classList.add("talking");
+  msg.onend=()=>robot.classList.remove("talking");
+
+  speechSynthesis.cancel();
+  speechSynthesis.speak(msg);
+}
+
+nextBtn.onclick=()=>{
+  current=Math.floor(Math.random()*data.length);
+  question.innerText="Translate: "+data[current][0];
+  result.innerText="";
+};
+
+aiSpeakBtn.onclick=()=>speak(data[current][0],"hi-IN");
+
+let recognition=new (window.SpeechRecognition||window.webkitSpeechRecognition)();
+recognition.lang="en-US";
+
+userSpeakBtn.onclick=()=>{
+  status.innerText="🎤 Listening...";
+  recognition.start();
+};
+
+recognition.onresult=(e)=>{
+  let spoken=e.results[0][0].transcript;
+  let correct=data[current][1];
+
+  status.innerText="You said: "+spoken;
+
+  if(isCorrect(spoken,correct)){
+    score++;
+    result.innerText="✅ Excellent!";
+    speak("Excellent very good");
+  }else{
+    result.innerText="❌ Correct: "+correct;
+    speak("Correct is "+correct);
+  }
+
+  scoreEl.innerText="Score: "+score;
+};
+
+</script>
+
+</body>
+</html>
